@@ -26,6 +26,7 @@ anthropic==0.49.0  # 0.39 breaks with httpx 0.28 (proxies TypeError)
 replicate==1.0.1
 fal-client==0.5.1
 elevenlabs==1.6.0
+edge-tts==7.2.3  # free Hindi TTS, no key
 
 # Video/Audio Processing
 ffmpeg-python==0.2.0

@@ -15,6 +15,8 @@ from .adapters.video import FalVideoAdapter, KlingVideoAdapter, SeedanceVideoAda
 from .adapters.tts import ElevenLabsAdapter, MiniMaxTTSAdapter, GoogleTTSAdapter
 from .adapters.lipsync import SyncSoAdapter, Wav2LipFalAdapter
 from .adapters.render import CreatomateAdapter, ShotstackAdapter
+from .adapters.free import (PollinationsImageAdapter, EdgeTTSAdapter,
+                            FFmpegVideoAdapter, FFmpegRenderAdapter, NoLipSyncAdapter)
 
 
 structlog.configure(
@@ -99,6 +101,14 @@ async def lifespan(app: FastAPI):
     if _is_real_key(settings.SHOTSTACK_API_KEY):
         provider_registry.register_render("shotstack", ShotstackAdapter(settings.SHOTSTACK_API_KEY))
     
+    # Free pipeline: always available, no API key needed.
+    # Paid providers above stay registered; switch via .env DEFAULT_* values.
+    provider_registry.register_image_generator("pollinations", PollinationsImageAdapter())
+    provider_registry.register_video_generator("ffmpeg", FFmpegVideoAdapter())
+    provider_registry.register_tts("edge", EdgeTTSAdapter())
+    provider_registry.register_lipsync("none", NoLipSyncAdapter())
+    provider_registry.register_render("ffmpeg", FFmpegRenderAdapter())
+
     yield
     
     await close_db()

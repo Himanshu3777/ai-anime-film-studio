@@ -53,11 +53,11 @@ class Settings(BaseSettings):
     
     # Default Providers (Primary)
     DEFAULT_LLM_PROVIDER: str = "gemini"
-    DEFAULT_IMAGE_PROVIDER: str = "fal"
-    DEFAULT_VIDEO_PROVIDER: str = "minimax"
-    DEFAULT_TTS_PROVIDER: str = "elevenlabs"
-    DEFAULT_LIPSYNC_PROVIDER: str = "sync"
-    DEFAULT_RENDER_PROVIDER: str = "creatomate"
+    DEFAULT_IMAGE_PROVIDER: str = "pollinations"
+    DEFAULT_VIDEO_PROVIDER: str = "ffmpeg"
+    DEFAULT_TTS_PROVIDER: str = "edge"
+    DEFAULT_LIPSYNC_PROVIDER: str = "none"
+    DEFAULT_RENDER_PROVIDER: str = "ffmpeg"
     
     # Video Settings
     TARGET_RESOLUTION: tuple = (1080, 1920)

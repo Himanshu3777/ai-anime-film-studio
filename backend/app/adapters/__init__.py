@@ -16,6 +16,8 @@ from .video import FalVideoAdapter, KlingVideoAdapter, SeedanceVideoAdapter, Rep
 from .tts import ElevenLabsAdapter, MiniMaxTTSAdapter, GoogleTTSAdapter
 from .lipsync import SyncSoAdapter, Wav2LipFalAdapter, DIDLipSyncAdapter
 from .render import CreatomateAdapter, ShotstackAdapter, JSON2VideoAdapter
+from .free import (PollinationsImageAdapter, EdgeTTSAdapter, FFmpegVideoAdapter,
+                   FFmpegRenderAdapter, NoLipSyncAdapter)
 
 __all__ = [
     "BaseAdapter",
@@ -47,4 +49,6 @@ __all__ = [
     "CreatomateAdapter",
     "ShotstackAdapter",
     "JSON2VideoAdapter",
+    "PollinationsImageAdapter", "EdgeTTSAdapter", "FFmpegVideoAdapter",
+    "FFmpegRenderAdapter", "NoLipSyncAdapter",
 ]
