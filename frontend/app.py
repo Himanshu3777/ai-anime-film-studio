@@ -253,6 +253,29 @@ def render_character_studio():
     tab1, tab2 = st.tabs(["Characters", "Generate References"])
     
     with tab1:
+        with st.expander("➕ Apna Character Banao (Meera / Kabir)", expanded=not characters):
+            with st.form("new_character_form"):
+                c_name = st.text_input("Name*", placeholder="Meera")
+                c_age = st.number_input("Age (adult, 18+)", min_value=18, max_value=100, value=23)
+                c_gender = st.selectbox("Gender", ["female", "male", "other"])
+                c_desc = st.text_area("Description — face, hair, eyes", placeholder="Beautiful adult woman, long wavy black hair, brown eyes, silver jhumka earrings")
+                c_personality = st.text_input("Personality", placeholder="Gentle, emotional, expressive")
+                c_voice = st.text_input("Voice Profile", placeholder="young_adult_female_hindi_soft_emotional")
+                c_clothing = st.text_input("Clothing — har scene me same", placeholder="Stylish maroon kurti with jeans")
+                if st.form_submit_button("Character Banao", use_container_width=True):
+                    if c_name and c_desc:
+                        result = api_post(f"/projects/{project_id}/characters", {
+                            "name": c_name, "age": int(c_age), "gender": c_gender,
+                            "description": c_desc, "personality": c_personality or "Gentle, emotional",
+                            "voice_profile": c_voice or "young_adult_hindi_soft_emotional",
+                            "clothing": c_clothing or "Modern fashionable outfit",
+                            "consistent_features": {}
+                        })
+                        if result:
+                            st.success(f"{c_name} ban gaya!")
+                            st.rerun()
+                    else:
+                        st.warning("Name aur Description zaroor bharo")
         if not characters:
             st.info("No characters defined. Create default characters for Aakhri Mulaqat?")
             if st.button("Create Aira & Arjun", use_container_width=True):
@@ -340,7 +363,30 @@ def render_scene_editor():
     scenes = api_get(f"/projects/{project_id}/scenes/")
     
     if not scenes:
-        st.info("No scenes yet. Generate story first or add scenes manually.")
+        st.info("No scenes yet. Apni story ka prompt daal kar generate karo.")
+        story_concept = st.text_area(
+            "Story Prompt — apni kahani yahan likho",
+            height=180,
+            placeholder="Baarish ki raat, railway station, Meera aur Kabir 5 saal baad milte hain...",
+        )
+        story_genre = st.selectbox("Genre", ["Romantic Drama", "Action", "Comedy", "Fantasy", "Sci-Fi", "Slice of Life"], key="story_genre")
+        story_duration = st.number_input("Duration (seconds)", min_value=60, max_value=300, value=int(project.get("target_duration", 90)), key="story_duration")
+        if st.button("✨ Meri Story Generate Karo", use_container_width=True):
+            if story_concept.strip():
+                with st.spinner("Story ban rahi hai, Hindi dialogue ke saath..."):
+                    result = api_post(f"/projects/{project_id}/generate-story", {
+                        "story_concept": story_concept,
+                        "genre": story_genre,
+                        "target_duration": int(story_duration)
+                    })
+                if result:
+                    create_result = api_post(f"/projects/{project_id}/create-from-story", result)
+                    if create_result:
+                        st.success("Story ban gayi! Scenes neeche dikhenge.")
+                        st.rerun()
+            else:
+                st.warning("Pehle story prompt likho")
+        st.markdown("---")
         
         if st.button("🎬 Generate Sample Story (Aakhri Mulaqat)", use_container_width=True):
             result = api_post(f"/projects/{project_id}/generate-story", {
