@@ -118,10 +118,13 @@ def render_header():
 def render_sidebar():
     with st.sidebar:
         st.markdown("### 🎬 Menu — kahan jana hai?")
+        if "page" not in st.session_state:
+            st.session_state.page = "📋 Projects"
         page = st.radio(
             "Select Page",
             ["📋 Projects", "🎭 Character Studio", "📝 Scene Editor", "⚙️ Job Monitor", "🔧 Providers"],
-            label_visibility="collapsed"
+            label_visibility="collapsed",
+            key="page"
         )
         
         st.markdown("---")
@@ -141,6 +144,11 @@ def render_sidebar():
         st.session_state.refresh_interval = st.slider("Refresh interval (sec)", 5, 60, 10)
         
         return page
+
+
+def _go_to(page_name: str, project_id: str):
+    st.session_state.selected_project = project_id
+    st.session_state.page = page_name
 
 
 def render_projects_page():
@@ -216,20 +224,14 @@ def render_projects_page():
             
             btn_col1, btn_col2, btn_col3, btn_col4 = st.columns(4)
             with btn_col1:
-                if st.button("🎭 Characters", key=f"char_{project['id']}", use_container_width=True):
-                    st.session_state.selected_project = project['id']
-                    st.session_state.page = "🎭 Character Studio"
-                    st.rerun()
+                st.button("🎭 Characters", key=f"char_{project['id']}", use_container_width=True,
+                          on_click=_go_to, args=("🎭 Character Studio", project['id']))
             with btn_col2:
-                if st.button("📝 Scenes", key=f"scene_{project['id']}", use_container_width=True):
-                    st.session_state.selected_project = project['id']
-                    st.session_state.page = "📝 Scene Editor"
-                    st.rerun()
+                st.button("📝 Scenes", key=f"scene_{project['id']}", use_container_width=True,
+                          on_click=_go_to, args=("📝 Scene Editor", project['id']))
             with btn_col3:
-                if st.button("⚙️ Jobs", key=f"job_{project['id']}", use_container_width=True):
-                    st.session_state.selected_project = project['id']
-                    st.session_state.page = "⚙️ Job Monitor"
-                    st.rerun()
+                st.button("⚙️ Jobs", key=f"job_{project['id']}", use_container_width=True,
+                          on_click=_go_to, args=("⚙️ Job Monitor", project['id']))
             with btn_col4:
                 if st.button("🗑️ Delete", key=f"del_{project['id']}", use_container_width=True):
                     if api_delete(f"/projects/{project['id']}"):
