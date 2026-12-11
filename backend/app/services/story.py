@@ -35,7 +35,7 @@ RULES:
 2. Characters: Aira (21F) and Arjun (23M) - maintain their established personalities
 3. Scene structure: Visual description, camera direction, lighting, prompts for image/video/audio generation
 4. Each scene 8-10 seconds, total duration as specified
-5. Emotions: sadness, desperation, love, hope, crying, determination, joy, anger, fear, surprise
+5. Emotions (use exactly these values): neutral, happy, sad, angry, surprised, fearful, disgusted, romantic, determined, hopeful, desperate, crying, smiling_through_tears
 6. Camera: cinematic movements (slow zoom, pan, close-up, pullback, dolly, tilt)
 7. Lighting: sunset, golden hour, soft cinematic, dramatic, natural
 8. Return valid JSON only"""

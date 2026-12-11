@@ -1,5 +1,7 @@
+import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import structlog
@@ -34,27 +36,32 @@ structlog.configure(
 )
 
 
+
+def _is_real_key(value) -> bool:
+    """Ignore empty and .env.example placeholder values."""
+    return bool(value) and not str(value).startswith(("your_", "your-", "path/to/"))
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
     
-    if settings.GEMINI_API_KEY:
+    if _is_real_key(settings.GEMINI_API_KEY):
         provider_registry.register_text_generator("gemini", GeminiAdapter(settings.GEMINI_API_KEY))
         provider_registry.register_text_generator("gemini-flash", GeminiAdapter(settings.GEMINI_API_KEY, "gemini-2.0-flash"))
         provider_registry.register_text_generator("gemini-flash-lite", GeminiAdapter(settings.GEMINI_API_KEY, "gemini-2.0-flash-lite"))
     
-    if settings.OPENAI_API_KEY:
+    if _is_real_key(settings.OPENAI_API_KEY):
         provider_registry.register_text_generator("openai", OpenAIAdapter(settings.OPENAI_API_KEY))
         provider_registry.register_text_generator("openai-gpt4o", OpenAIAdapter(settings.OPENAI_API_KEY, "gpt-4o"))
         provider_registry.register_text_generator("openai-gpt4o-mini", OpenAIAdapter(settings.OPENAI_API_KEY, "gpt-4o-mini"))
     
-    if settings.ANTHROPIC_API_KEY:
+    if _is_real_key(settings.ANTHROPIC_API_KEY):
         provider_registry.register_text_generator("anthropic", AnthropicAdapter(settings.ANTHROPIC_API_KEY))
 
-    if settings.NVIDIA_API_KEY:
+    if _is_real_key(settings.NVIDIA_API_KEY):
         provider_registry.register_text_generator("nvidia", NvidiaAdapter(settings.NVIDIA_API_KEY, settings.NVIDIA_MODEL))
     
-    if settings.FAL_API_KEY:
+    if _is_real_key(settings.FAL_API_KEY):
         provider_registry.register_image_generator("fal", FalImageAdapter(settings.FAL_API_KEY))
         provider_registry.register_image_generator("fal-flux-pro", FalImageAdapter(settings.FAL_API_KEY, "fal-ai/flux-pro/v1.1"))
         provider_registry.register_image_generator("fal-flux-dev", FalImageAdapter(settings.FAL_API_KEY, "fal-ai/flux-dev"))
@@ -67,11 +74,11 @@ async def lifespan(app: FastAPI):
         
         provider_registry.register_lipsync("wav2lip", Wav2LipFalAdapter(settings.FAL_API_KEY))
     
-    if settings.REPLICATE_API_TOKEN:
+    if _is_real_key(settings.REPLICATE_API_TOKEN):
         provider_registry.register_image_generator("replicate", ReplicateImageAdapter(settings.REPLICATE_API_TOKEN))
         provider_registry.register_video_generator("replicate", ReplicateVideoAdapter(settings.REPLICATE_API_TOKEN))
     
-    if settings.ELEVENLABS_API_KEY:
+    if _is_real_key(settings.ELEVENLABS_API_KEY):
         provider_registry.register_tts("elevenlabs", ElevenLabsAdapter(settings.ELEVENLABS_API_KEY))
     
     if settings.MINIMAX_TTS_API_KEY and settings.MINIMAX_GROUP_ID:
@@ -80,16 +87,16 @@ async def lifespan(app: FastAPI):
             settings.MINIMAX_GROUP_ID
         ))
     
-    if settings.GOOGLE_CLOUD_TTS_CREDENTIALS:
+    if _is_real_key(settings.GOOGLE_CLOUD_TTS_CREDENTIALS):
         provider_registry.register_tts("google", GoogleTTSAdapter(settings.GOOGLE_CLOUD_TTS_CREDENTIALS))
     
-    if settings.SYNC_SO_API_KEY:
+    if _is_real_key(settings.SYNC_SO_API_KEY):
         provider_registry.register_lipsync("sync", SyncSoAdapter(settings.SYNC_SO_API_KEY))
     
-    if settings.CREATOMATE_API_KEY:
+    if _is_real_key(settings.CREATOMATE_API_KEY):
         provider_registry.register_render("creatomate", CreatomateAdapter(settings.CREATOMATE_API_KEY))
     
-    if settings.SHOTSTACK_API_KEY:
+    if _is_real_key(settings.SHOTSTACK_API_KEY):
         provider_registry.register_render("shotstack", ShotstackAdapter(settings.SHOTSTACK_API_KEY))
     
     yield
@@ -105,14 +112,31 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
+_cors_origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()] or ["http://localhost:8501"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-API-Key"],
 )
 
+
+@app.middleware("http")
+async def security_and_api_key(request: Request, call_next):
+    # Optional API key: only enforced when APP_API_KEY is set in .env.
+    if settings.APP_API_KEY and request.url.path not in ("/", "/health", "/docs", "/openapi.json", "/redoc"):
+        if request.headers.get("x-api-key") != settings.APP_API_KEY:
+            return JSONResponse(status_code=401, content={"detail": "Invalid or missing X-API-Key"})
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+for _dir in (settings.STORAGE_PATH, settings.TEMP_PATH, settings.OUTPUT_PATH, settings.REFERENCE_PATH):
+    os.makedirs(_dir, exist_ok=True)
 app.mount("/storage", StaticFiles(directory=settings.STORAGE_PATH), name="storage")
 
 app.include_router(projects.router)

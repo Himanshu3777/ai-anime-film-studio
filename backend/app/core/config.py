@@ -8,7 +8,9 @@ class Settings(BaseSettings):
     APP_NAME: str = "AI Anime Film Studio"
     APP_VERSION: str = "0.1.0"
     DEBUG: bool = True
-    SECRET_KEY: str = Field(default="dev-secret-change-in-production", min_length=32)
+    SECRET_KEY: str = Field(default="dev-secret-change-in-production-please-32", min_length=32)
+    CORS_ORIGINS: str = "http://localhost:8501,http://127.0.0.1:8501"
+    APP_API_KEY: Optional[str] = None  # if set, API requires X-API-Key header
     
     DATABASE_URL: str = "sqlite+aiosqlite:///./anime_studio.db"
     REDIS_URL: str = "redis://localhost:6379/0"

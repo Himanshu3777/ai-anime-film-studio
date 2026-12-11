@@ -1,4 +1,5 @@
 import json
+import httpx
 import google.generativeai as genai
 from openai import AsyncOpenAI
 from anthropic import AsyncAnthropic
@@ -80,7 +81,8 @@ Requirements:
 class OpenAIAdapter(TextGenerationAdapter):
     def __init__(self, api_key: str, model: str = "gpt-4o-mini", **kwargs):
         super().__init__(api_key, **kwargs)
-        self.client = AsyncOpenAI(api_key=api_key)
+        # trust_env=False: broken proxy env vars must not crash adapter init
+        self.client = AsyncOpenAI(api_key=api_key, http_client=httpx.AsyncClient(trust_env=False, timeout=60))
         self.model_name = model
     
     def get_provider_name(self) -> str:
@@ -164,7 +166,7 @@ class NvidiaAdapter(TextGenerationAdapter):
 
     def __init__(self, api_key: str, model: str = "nvidia/nemotron-3.5-lightning-30b-a3b", **kwargs):
         super().__init__(api_key, **kwargs)
-        self.client = AsyncOpenAI(api_key=api_key, base_url=self.NIM_BASE_URL)
+        self.client = AsyncOpenAI(api_key=api_key, base_url=self.NIM_BASE_URL, http_client=httpx.AsyncClient(trust_env=False, timeout=60))
         self.model_name = model
 
     def get_provider_name(self) -> str:

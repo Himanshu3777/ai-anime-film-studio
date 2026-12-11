@@ -11,6 +11,8 @@ import uuid
 # In Docker, compose sets API_BASE=http://backend:8000 (frontend container
 # localhost is itself, not the backend). Locally, default to localhost.
 API_BASE = os.environ.get("API_BASE", "http://localhost:8000")
+APP_API_KEY = os.environ.get("APP_API_KEY", "")
+API_HEADERS = {"X-API-Key": APP_API_KEY} if APP_API_KEY else {}
 
 st.set_page_config(
     page_title="AI Anime Film Studio",
@@ -21,68 +23,42 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-    .main-header {
-        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-        padding: 1rem;
-        border-radius: 10px;
-        color: white;
-        text-align: center;
-        margin-bottom: 2rem;
-    }
-    .scene-card {
-        border: 1px solid #e0e0e0;
-        border-radius: 10px;
-        padding: 1rem;
-        margin: 0.5rem 0;
-        background: #fafafa;
-    }
-    .character-card {
-        border: 1px solid #ddd;
-        border-radius: 10px;
-        padding: 1rem;
-        margin: 0.5rem 0;
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-    }
-    .job-progress {
-        background: #f0f2f6;
-        border-radius: 10px;
-        padding: 1rem;
-        margin: 1rem 0;
-    }
-    .status-badge {
-        display: inline-block;
-        padding: 0.25rem 0.75rem;
-        border-radius: 20px;
-        font-size: 0.8rem;
-        font-weight: bold;
-    }
-    .status-pending { background: #fff3cd; color: #856404; }
-    .status-running { background: #cce5ff; color: #004085; }
-    .status-completed { background: #d4edda; color: #155724; }
-    .status-failed { background: #f8d7da; color: #721c24; }
-    .dialogue-box {
-        background: #fff;
-        border-left: 4px solid #667eea;
-        padding: 0.75rem;
-        margin: 0.5rem 0;
-        border-radius: 0 8px 8px 0;
-    }
-    .emotion-tag {
-        display: inline-block;
-        background: #e8eaf6;
-        color: #3f51b5;
-        padding: 0.15rem 0.5rem;
-        border-radius: 12px;
-        font-size: 0.75rem;
-        margin-left: 0.5rem;
-    }
+    :root { --accent:#8b5cf6; --accent2:#ec4899; --gold:#f59e0b; }
+    .stApp { background: radial-gradient(1200px 600px at 20% -10%, #2e1065 0%, transparent 60%),
+               radial-gradient(1000px 500px at 90% 0%, #500724 0%, transparent 55%), #0b0714; color:#f5f3ff; }
+    section[data-testid="stSidebar"] { background: linear-gradient(180deg,#17102b,#0b0714); border-right:1px solid #3b2a63; }
+    .main-header { background: linear-gradient(120deg,#4c1d95,#be185d 55%,#b45309); padding:1.6rem 1rem;
+        border-radius:20px; color:white; text-align:center; margin-bottom:1rem;
+        box-shadow:0 18px 45px rgba(139,92,246,.35); border:1px solid rgba(255,255,255,.22); }
+    .main-header h1 { margin:0; font-size:2.2rem; letter-spacing:.5px; }
+    .main-header p { margin:.35rem 0 0; opacity:.92; }
+    .steps { display:flex; gap:.6rem; flex-wrap:wrap; margin:0 0 1.2rem; }
+    .step { flex:1 1 150px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14);
+        border-radius:14px; padding:.7rem .8rem; font-size:.9rem; }
+    .step b { color:#fbbf24; }
+    .scene-card,.character-card,.job-progress { border:1px solid rgba(255,255,255,.14); border-radius:16px;
+        padding:1rem; margin:.5rem 0; background:rgba(255,255,255,.05); }
+    .status-badge { display:inline-block; padding:.25rem .75rem; border-radius:20px; font-size:.8rem; font-weight:700; }
+    .status-pending { background:#fef3c7; color:#92400e; }
+    .status-running { background:#dbeafe; color:#1e40af; }
+    .status-completed { background:#dcfce7; color:#166534; }
+    .status-failed { background:#fee2e2; color:#991b1b; }
+    .dialogue-box { background:rgba(255,255,255,.06); border-left:4px solid var(--accent);
+        padding:.75rem; margin:.5rem 0; border-radius:0 10px 10px 0; }
+    .emotion-tag { display:inline-block; background:#ede9fe; color:#5b21b6; padding:.15rem .5rem;
+        border-radius:12px; font-size:.75rem; margin-left:.5rem; }
+    .stButton>button, .stFormSubmitButton>button { border-radius:12px; border:0; font-weight:700;
+        background:linear-gradient(120deg,var(--accent),var(--accent2)); color:white; padding:.55rem 1rem; }
+    .stButton>button:hover, .stFormSubmitButton>button:hover { filter:brightness(1.12); color:white; }
+    div[data-testid="stExpander"] { border:1px solid rgba(255,255,255,.14); border-radius:16px; background:rgba(255,255,255,.04); }
+    input, textarea, select { border-radius:10px !important; }
 </style>
 """, unsafe_allow_html=True)
 
 
 def api_get(endpoint: str) -> Dict:
     try:
-        response = requests.get(f"{API_BASE}{endpoint}", timeout=30)
+        response = requests.get(f"{API_BASE}{endpoint}", timeout=30, headers=API_HEADERS)
         response.raise_for_status()
         return response.json()
     except Exception as e:
@@ -92,7 +68,7 @@ def api_get(endpoint: str) -> Dict:
 
 def api_post(endpoint: str, data: Dict) -> Dict:
     try:
-        response = requests.post(f"{API_BASE}{endpoint}", json=data, timeout=60)
+        response = requests.post(f"{API_BASE}{endpoint}", json=data, timeout=60, headers=API_HEADERS)
         response.raise_for_status()
         return response.json()
     except Exception as e:
@@ -102,7 +78,7 @@ def api_post(endpoint: str, data: Dict) -> Dict:
 
 def api_patch(endpoint: str, data: Dict) -> Dict:
     try:
-        response = requests.patch(f"{API_BASE}{endpoint}", json=data, timeout=30)
+        response = requests.patch(f"{API_BASE}{endpoint}", json=data, timeout=30, headers=API_HEADERS)
         response.raise_for_status()
         return response.json()
     except Exception as e:
@@ -112,7 +88,7 @@ def api_patch(endpoint: str, data: Dict) -> Dict:
 
 def api_delete(endpoint: str) -> bool:
     try:
-        response = requests.delete(f"{API_BASE}{endpoint}", timeout=30)
+        response = requests.delete(f"{API_BASE}{endpoint}", timeout=30, headers=API_HEADERS)
         return response.status_code == 204
     except Exception as e:
         st.error(f"API Error: {e}")
@@ -127,14 +103,21 @@ def render_header():
     st.markdown("""
     <div class="main-header">
         <h1>🎬 AI Anime Film Studio</h1>
-        <p>Create cinematic anime films with Hindi dialogue, lip-sync, and consistent characters</p>
+        <p>Hindi dialogue • Lip-sync • Same character har scene me • 9:16 Reels ready</p>
+    </div>
+    <div class="steps">
+        <div class="step"><b>Step 1</b><br>Project banao<br><small>Title + duration</small></div>
+        <div class="step"><b>Step 2</b><br>Character banao<br><small>Photo / description</small></div>
+        <div class="step"><b>Step 3</b><br>Story generate karo<br><small>Hindi dialogue auto</small></div>
+        <div class="step"><b>Step 4</b><br>Video banao<br><small>Image → Video → Voice → Lip-sync</small></div>
+        <div class="step"><b>Step 5</b><br>Download karo<br><small>Final MP4, 9:16</small></div>
     </div>
     """, unsafe_allow_html=True)
 
 
 def render_sidebar():
     with st.sidebar:
-        st.markdown("### Navigation")
+        st.markdown("### 🎬 Menu — kahan jana hai?")
         page = st.radio(
             "Select Page",
             ["📋 Projects", "🎭 Character Studio", "📝 Scene Editor", "⚙️ Job Monitor", "🔧 Providers"],
@@ -142,7 +125,7 @@ def render_sidebar():
         )
         
         st.markdown("---")
-        st.markdown("### Quick Actions")
+        st.markdown("### ⚡ Jaldi shuru karo")
         
         if st.button("🎞️ Load Sample Episode (Aakhri Mulaqat)", use_container_width=True):
             st.session_state.load_sample = True
@@ -153,7 +136,7 @@ def render_sidebar():
             st.rerun()
         
         st.markdown("---")
-        st.markdown("### Settings")
+        st.markdown("### ⚙️ Settings")
         st.session_state.auto_refresh = st.checkbox("Auto-refresh jobs", value=True)
         st.session_state.refresh_interval = st.slider("Refresh interval (sec)", 5, 60, 10)
         

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from uuid import UUID
@@ -18,24 +18,29 @@ async def create_project(
     project_data: ProjectCreate,
     db: AsyncSession = Depends(get_db)
 ):
-    story_service = StoryService(db)
-    project = await story_service.create_project_from_story(
-        StoryGenerationResponse(
-            project_id=UUID("00000000-0000-0000-0000-000000000000"),
-            title=project_data.title,
-            description=project_data.description or "",
-            scenes=[],
-            characters=[],
-            estimated_duration=project_data.target_duration
-        )
+    from ...models.project import Project, ProjectStatus
+    project = Project(
+        title=project_data.title,
+        description=project_data.description or "",
+        genre=project_data.genre,
+        language=project_data.language,
+        target_duration=project_data.target_duration,
+        aspect_ratio=project_data.aspect_ratio,
+        resolution_width=project_data.resolution_width,
+        resolution_height=project_data.resolution_height,
+        style=project_data.style,
+        status=ProjectStatus.DRAFT,
     )
+    db.add(project)
+    await db.commit()
+    await db.refresh(project)
     return project
 
 
 @router.get("/", response_model=ProjectListResponse)
 async def list_projects(
-    skip: int = 0,
-    limit: int = 20,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db)
 ):
     from sqlalchemy import select, func
@@ -111,7 +116,10 @@ async def generate_story(
         if not project:
             raise HTTPException(status_code=404, detail="Project not found")
     
-    story = await story_service.generate_story(request)
+    try:
+        story = await story_service.generate_story(request)
+    except ValueError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     return story
 
 

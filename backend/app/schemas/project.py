@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, model_validator, field_validator
 from uuid import UUID
 from ..models.project import ProjectStatus, SceneStatus, JobStatus, EmotionType
 
@@ -10,7 +10,7 @@ class ProjectBase(BaseModel):
     description: Optional[str] = None
     genre: str = "Romantic Drama"
     language: str = "Hindi"
-    target_duration: int = Field(default=65, ge=60, le=300)
+    target_duration: int = Field(default=65, ge=60, le=1800)
     aspect_ratio: str = "9:16"
     resolution_width: int = 1080
     resolution_height: int = 1920
@@ -25,7 +25,7 @@ class ProjectUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=255)
     description: Optional[str] = None
     genre: Optional[str] = None
-    target_duration: Optional[int] = Field(None, ge=60, le=300)
+    target_duration: Optional[int] = Field(None, ge=60, le=1800)
     status: Optional[ProjectStatus] = None
 
 
@@ -47,7 +47,7 @@ class ProjectListResponse(BaseModel):
 
 class CharacterBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
-    age: int = Field(..., ge=1, le=100)
+    age: int = Field(..., ge=18, le=100)
     gender: str = Field(..., pattern="^(male|female|other)$")
     description: str
     personality: str
@@ -62,7 +62,7 @@ class CharacterCreate(CharacterBase):
 
 class CharacterUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=100)
-    age: Optional[int] = Field(None, ge=1, le=100)
+    age: Optional[int] = Field(None, ge=18, le=100)
     description: Optional[str] = None
     personality: Optional[str] = None
     voice_profile: Optional[str] = None
@@ -83,7 +83,8 @@ class CharacterResponse(CharacterBase):
 
 
 class SceneCharacterBase(BaseModel):
-    character_id: UUID
+    character_id: Optional[UUID] = None
+    character_name: Optional[str] = None
     position: str = "center"
     action: str = ""
     expression: str = "neutral"
@@ -103,18 +104,36 @@ class SceneCharacterResponse(SceneCharacterBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+_EMOTION_ALIASES = {
+    "love": "romantic", "sadness": "sad", "joy": "happy", "anger": "angry",
+    "fear": "fearful", "surprise": "surprised", "hope": "hopeful",
+    "desperation": "desperate", "determination": "determined",
+    "happiness": "happy", "romance": "romantic",
+}
+
 class DialogueBase(BaseModel):
-    character_id: UUID
+    character_id: Optional[UUID] = None
     character_name: str
     text_hindi: str
     text_romanized: Optional[str] = None
     emotion: EmotionType = EmotionType.NEUTRAL
+
+    @field_validator("emotion", mode="before")
+    @classmethod
+    def _map_emotion_alias(cls, v):
+        if isinstance(v, str):
+            return _EMOTION_ALIASES.get(v.strip().lower(), v.strip().lower())
+        return v
     start_time: float = Field(..., ge=0)
     end_time: float = Field(..., ge=0)
 
 
 class DialogueCreate(DialogueBase):
-    pass
+    @model_validator(mode="after")
+    def _check_times(self):
+        if self.end_time <= self.start_time:
+            raise ValueError("end_time must be greater than start_time")
+        return self
 
 
 class DialogueUpdate(BaseModel):
@@ -156,6 +175,12 @@ class SceneBase(BaseModel):
 class SceneCreate(SceneBase):
     characters: List[SceneCharacterCreate] = Field(default_factory=list)
     dialogues: List[DialogueCreate] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _check_times(self):
+        if self.end_time <= self.start_time:
+            raise ValueError("end_time must be greater than start_time")
+        return self
 
 
 class SceneUpdate(BaseModel):
@@ -220,7 +245,7 @@ class JobResponse(JobBase):
 class StoryGenerationRequest(BaseModel):
     story_concept: str
     genre: str = "Romantic Drama"
-    target_duration: int = Field(default=65, ge=60, le=300)
+    target_duration: int = Field(default=65, ge=60, le=1800)
     characters: List[CharacterCreate] = Field(default_factory=list)
     style: str = "cinematic japanese anime"
     language: str = "Hindi"
