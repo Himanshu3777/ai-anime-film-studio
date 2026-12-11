@@ -186,6 +186,10 @@ class StepJobOrchestrator:
     
     async def run_character_setup(self, project_id: UUID) -> Job:
         characters = await self.character_service.get_project_characters(project_id)
+        if not characters:
+            raise ValueError("Pehle character banao, phir Generate Refs dabao")
+        # Fail fast with a clear message if no image provider key is configured
+        self.character_service._get_image_adapter()
         job = await self.create_job(project_id, "character_setup", len(characters) * 2)
         
         try:
@@ -232,7 +236,7 @@ class StepJobOrchestrator:
             for scene in scenes:
                 dialogues = await self._get_scene_dialogues(scene.id)
                 for dialogue in dialogues:
-                    await self.update_job_progress(job.id, step * 100 // total_dialogues, f"Generating audio for {dialogue.character_name}")
+                    await self.update_job_progress(job.id, step * 100 // max(total_dialogues, 1), f"Generating audio for {dialogue.character_name}")
                     await self.tts_service.generate_dialogue_audio(dialogue.id)
                     step += 1
             
@@ -247,7 +251,7 @@ class StepJobOrchestrator:
         
         try:
             for i, scene in enumerate(scenes):
-                await self.update_job_progress(job.id, i * 100 // len(scenes), f"Lip-syncing scene {scene.scene_number}")
+                await self.update_job_progress(job.id, i * 100 // max(len(scenes), 1), f"Lip-syncing scene {scene.scene_number}")
                 await self.lipsync_service.sync_scene(scene.id)
             
             await self.complete_job(job.id)

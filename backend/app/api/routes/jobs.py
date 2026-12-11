@@ -85,7 +85,10 @@ async def start_character_setup(
     db: AsyncSession = Depends(get_db)
 ):
     orchestrator = StepJobOrchestrator(db)
-    job = await orchestrator.run_character_setup(project_id)
+    try:
+        job = await orchestrator.run_character_setup(project_id)
+    except ValueError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     return job
 
 
