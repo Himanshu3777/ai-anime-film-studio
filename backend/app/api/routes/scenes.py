@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from uuid import UUID
-from .....core.database import get_db
-from .....models.project import Scene, SceneStatus, Dialogue, EmotionType
-from .....schemas.project import (
+from ...core.database import get_db
+from ...models.project import Scene, SceneStatus, Dialogue, EmotionType
+from ...schemas.project import (
     SceneCreate, SceneUpdate, SceneResponse,
     DialogueCreate, DialogueUpdate, DialogueResponse,
     SceneCharacterCreate, SceneCharacterResponse
@@ -31,7 +31,7 @@ async def create_scene(
     scene_data: SceneCreate,
     db: AsyncSession = Depends(get_db)
 ):
-    from .....models.project import Scene, SceneCharacter, Dialogue
+    from ...models.project import Scene, SceneCharacter, Dialogue
     
     scene = Scene(
         project_id=project_id,
@@ -94,7 +94,7 @@ async def update_scene(
     db: AsyncSession = Depends(get_db)
 ):
     from sqlalchemy import select
-    from .....models.project import SceneCharacter, Dialogue
+    from ...models.project import SceneCharacter, Dialogue
     
     result = await db.execute(
         select(Scene).where(Scene.id == scene_id, Scene.project_id == project_id)
@@ -167,7 +167,7 @@ async def create_dialogue(
     db: AsyncSession = Depends(get_db)
 ):
     from sqlalchemy import select
-    from .....models.project import Scene, Dialogue
+    from ...models.project import Scene, Dialogue
     
     result = await db.execute(
         select(Scene).where(Scene.id == scene_id, Scene.project_id == project_id)

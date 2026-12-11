@@ -3,10 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Optional
 from uuid import UUID
 from pydantic import BaseModel
-from .....core.database import get_db
-from .....services import JobOrchestrator, StepJobOrchestrator, BatchOrchestrator, BatchJob
-from .....models.project import Job, JobStatus, Project, Scene
-from .....schemas.project import JobResponse
+from ...core.database import get_db
+from ...services import JobOrchestrator, StepJobOrchestrator, BatchOrchestrator, BatchJob
+from ...models.project import Job, JobStatus, Project, Scene
+from ...schemas.project import JobResponse
 
 router = APIRouter(prefix="/projects/{project_id}/jobs", tags=["jobs"])
 
@@ -164,7 +164,7 @@ async def start_batch_generation(
     db: AsyncSession = Depends(get_db)
 ):
     """Generate multiple videos in batch"""
-    from .....services.batch_orchestrator import batch_queue_manager, BatchJob as BatchJobModel
+    from ...services.batch_orchestrator import batch_queue_manager, BatchJob as BatchJobModel
     
     if len(request.project_ids) > 50:
         raise HTTPException(status_code=400, detail="Maximum 50 projects per batch")
@@ -195,7 +195,7 @@ async def start_batch_generation(
 @router.get("/batch/status")
 async def get_batch_status():
     """Get batch queue status"""
-    from .....services.batch_orchestrator import batch_queue_manager
+    from ...services.batch_orchestrator import batch_queue_manager
     return {
         "running": batch_queue_manager.running,
         "queue_sizes": {

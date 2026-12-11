@@ -1,3 +1,5 @@
+import os
+
 import streamlit as st
 import requests
 import json
@@ -6,7 +8,9 @@ from datetime import datetime
 from typing import Dict, Any, List, Optional
 import uuid
 
-API_BASE = "http://localhost:8000"
+# In Docker, compose sets API_BASE=http://backend:8000 (frontend container
+# localhost is itself, not the backend). Locally, default to localhost.
+API_BASE = os.environ.get("API_BASE", "http://localhost:8000")
 
 st.set_page_config(
     page_title="AI Anime Film Studio",

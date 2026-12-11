@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from uuid import UUID
-from .....core.database import get_db
-from .....services import StoryService, CharacterService
-from .....schemas.project import (
+from ...core.database import get_db
+from ...services import StoryService, CharacterService
+from ...schemas.project import (
     ProjectCreate, ProjectUpdate, ProjectResponse, ProjectListResponse,
     CharacterCreate, CharacterUpdate, CharacterResponse,
     StoryGenerationRequest, StoryGenerationResponse
@@ -39,7 +39,7 @@ async def list_projects(
     db: AsyncSession = Depends(get_db)
 ):
     from sqlalchemy import select, func
-    from .....models.project import Project
+    from ...models.project import Project
     
     total_result = await db.execute(select(func.count(Project.id)))
     total = total_result.scalar()
@@ -142,7 +142,7 @@ async def create_character(
     character_data: CharacterCreate,
     db: AsyncSession = Depends(get_db)
 ):
-    from .....models.project import Character
+    from ...models.project import Character
     
     character = Character(
         project_id=project_id,

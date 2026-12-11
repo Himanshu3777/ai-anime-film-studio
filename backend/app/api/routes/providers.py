@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from typing import Dict, Any, List
-from .....adapters import provider_registry
-from .....core.config import settings
+from ...adapters import provider_registry
+from ...core.config import settings
 
 router = APIRouter(prefix="/providers", tags=["providers"])
 

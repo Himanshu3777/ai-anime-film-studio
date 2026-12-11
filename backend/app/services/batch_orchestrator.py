@@ -165,7 +165,7 @@ class BatchOrchestrator:
                     "transition_duration": 0.5
                 })
         
-        result = await render_service.render_adapter.render(
+        result = await render_service._get_render_adapter().render(
             scenes=scene_data,
             output_settings={
                 "width": 1080,
@@ -220,10 +220,16 @@ class BatchOrchestrator:
         await self.db.commit()
     
     async def _generate_long_story(self, project_id: UUID, target_duration: int):
-        from .story import StoryService
-        service = StoryService(self.db)
-        # Generate extended story with more scenes
-        pass  # Implementation in story service
+        # Long story generation is not wired yet. Fail loudly if the
+        # project has no scenes, instead of silently producing an
+        # empty video. Create scenes first via /generate-story.
+        segments = await self._get_segments(project_id)
+        if not segments:
+            raise ValueError(
+                "Long video needs existing scenes. Generate a story first "
+                "via POST /projects/{id}/generate-story, then run long-video."
+            )
+        logger.info("long_story_existing_scenes", project_id=str(project_id), scenes=len(segments))
     
     async def _setup_characters(self, project_id: UUID):
         from .character import CharacterService

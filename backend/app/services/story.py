@@ -12,6 +12,20 @@ from ..core.config import settings
 
 logger = structlog.get_logger()
 
+def _parse_story_json(raw: str) -> dict:
+    """Parse LLM JSON, tolerating markdown fences and surrounding text."""
+    text = (raw or "").strip()
+    if text.startswith("```"):
+        text = text.strip("`")
+        if text.lower().startswith("json"):
+            text = text[4:].strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        text = text[start:end + 1]
+    return json.loads(text)
+
+
 
 STORY_SYSTEM_PROMPT = """You are a master anime storyteller specializing in romantic Hindi anime films.
 Create cinematic, emotionally resonant stories with deep character development.
@@ -158,7 +172,7 @@ Requirements:
             raise Exception(f"Story generation failed: {result.error}")
         
         try:
-            story_data = json.loads(result.data)
+            story_data = _parse_story_json(result.data)
         except json.JSONDecodeError as e:
             logger.error("story_json_parse_failed", error=str(e), raw=result.data[:500])
             raise Exception(f"Failed to parse story JSON: {e}")
@@ -295,7 +309,7 @@ Requirements:
             raise Exception(f"Long story generation failed: {result.error}")
         
         try:
-            story_data = json.loads(result.data)
+            story_data = _parse_story_json(result.data)
         except json.JSONDecodeError as e:
             logger.error("long_story_json_parse_failed", error=str(e), raw=result.data[:500])
             raise Exception(f"Failed to parse long story JSON: {e}")
