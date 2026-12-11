@@ -68,7 +68,7 @@ def api_get(endpoint: str) -> Dict:
 
 def api_post(endpoint: str, data: Dict) -> Dict:
     try:
-        response = requests.post(f"{API_BASE}{endpoint}", json=data, timeout=60, headers=API_HEADERS)
+        response = requests.post(f"{API_BASE}{endpoint}", json=data, timeout=900, headers=API_HEADERS)  # generation jobs (free image/TTS) can take minutes
         response.raise_for_status()
         return response.json()
     except Exception as e:
