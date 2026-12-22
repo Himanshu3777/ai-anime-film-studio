@@ -56,13 +56,23 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+
+def _api_error(e) -> str:
+    try:
+        detail = e.response.json().get("detail")
+        if detail:
+            return str(detail)
+    except Exception:
+        pass
+    return str(e)
+
 def api_get(endpoint: str) -> Dict:
     try:
         response = requests.get(f"{API_BASE}{endpoint}", timeout=30, headers=API_HEADERS)
         response.raise_for_status()
         return response.json()
     except Exception as e:
-        st.error(f"API Error: {e}")
+        st.error(f"API Error: {_api_error(e)}")
         return {}
 
 
@@ -72,7 +82,7 @@ def api_post(endpoint: str, data: Dict) -> Dict:
         response.raise_for_status()
         return response.json()
     except Exception as e:
-        st.error(f"API Error: {e}")
+        st.error(f"API Error: {_api_error(e)}")
         return {}
 
 
@@ -82,7 +92,7 @@ def api_patch(endpoint: str, data: Dict) -> Dict:
         response.raise_for_status()
         return response.json()
     except Exception as e:
-        st.error(f"API Error: {e}")
+        st.error(f"API Error: {_api_error(e)}")
         return {}
 
 
@@ -91,7 +101,7 @@ def api_delete(endpoint: str) -> bool:
         response = requests.delete(f"{API_BASE}{endpoint}", timeout=30, headers=API_HEADERS)
         return response.status_code == 204
     except Exception as e:
-        st.error(f"API Error: {e}")
+        st.error(f"API Error: {_api_error(e)}")
         return False
 
 

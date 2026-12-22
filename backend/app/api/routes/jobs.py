@@ -89,6 +89,9 @@ async def start_character_setup(
         job = await orchestrator.run_character_setup(project_id)
     except ValueError as e:
         raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        raise HTTPException(status_code=503, detail=f"Character setup failed: {e}")
     return job
 
 

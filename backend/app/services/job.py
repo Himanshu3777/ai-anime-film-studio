@@ -181,6 +181,7 @@ class StepJobOrchestrator:
             
             await self.complete_job(job.id, {"project_id": str(project.id)})
         except Exception as e:
+            await self.db.rollback()
             await self.fail_job(job.id, str(e))
         return job
     
@@ -204,6 +205,7 @@ class StepJobOrchestrator:
             
             await self.complete_job(job.id)
         except Exception as e:
+            await self.db.rollback()
             await self.fail_job(job.id, str(e))
         return job
     
@@ -223,6 +225,7 @@ class StepJobOrchestrator:
             
             await self.complete_job(job.id)
         except Exception as e:
+            await self.db.rollback()
             await self.fail_job(job.id, str(e))
         return job
     
@@ -242,6 +245,7 @@ class StepJobOrchestrator:
             
             await self.complete_job(job.id)
         except Exception as e:
+            await self.db.rollback()
             await self.fail_job(job.id, str(e))
         return job
     
@@ -256,6 +260,7 @@ class StepJobOrchestrator:
             
             await self.complete_job(job.id)
         except Exception as e:
+            await self.db.rollback()
             await self.fail_job(job.id, str(e))
         return job
     
@@ -269,6 +274,7 @@ class StepJobOrchestrator:
             else:
                 raise Exception(f"Render failed: {result.error}")
         except Exception as e:
+            await self.db.rollback()
             await self.fail_job(job.id, str(e))
         return job
     
